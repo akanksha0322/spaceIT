@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>spaceIT</title>
+<link rel="icon" type="image/png" href="img/favicon.png">
+<link rel="apple-touch-icon" href="img/logo-180.png">
+<meta name="claude:search" content="spaceIT is an interactive 3D map of space. Start at Earth, zoom out through the Solar System to nearby stars and the Milky Way, search for any planet, moon, spacecraft or exoplanet, and fly to it. Dive inside planets to their centres, slice them open, and zoom into Earth down to streets where maps can load. Shows live satellites, real spacecraft paths and a date slider. Dark, full-screen, similar in spirit to a digital globe.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;600&display=swap">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/","3d-tiles-renderer":"https://cdn.jsdelivr.net/npm/3d-tiles-renderer@0.5.5/build/index.js","3d-tiles-renderer/plugins":"https://cdn.jsdelivr.net/npm/3d-tiles-renderer@0.5.5/build/index.plugins.js","satellite.js":"https://cdn.jsdelivr.net/npm/satellite.js@6.0.2/+esm","astronomy-engine":"https://cdn.jsdelivr.net/npm/astronomy-engine@2.1.19/esm/astronomy.js"}}</script>
+</head>
+<body>
+<main id="stage" aria-label="3D map of space">
+  <canvas id="view" tabindex="0" aria-label="Space view. Drag to rotate, scroll to zoom, click to select."></canvas>
+  <div id="labels" aria-hidden="true"></div>
+</main>
+<div id="map" hidden></div>
+<canvas id="dive" hidden aria-label="Falling through the planet. Drag to look around, scroll to move."></canvas>
+<div id="divehud" hidden></div>
+<div id="mapbar" class="mbar" hidden role="toolbar" aria-label="Map controls"></div>
+<div id="gbox" hidden><canvas id="g3d"></canvas><div class="mbar"><button id="g-close" class="main">Back to spaceIT map</button><span id="gattr"></span><b class="glogo">Google</b></div></div>
+
+<header id="top">
+  <button id="brand" title="Back to Earth"><img src="img/logo.webp" alt="" width="46" height="46">space<b>IT</b></button>
+  <div id="searchbox">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>
+    <input id="q" type="search" placeholder="Search space, or any address on Earth" autocomplete="off" spellcheck="false" aria-label="Search">
+    <div id="results" role="listbox" hidden></div>
+  </div>
+  <nav>
+    <button id="b-explore" aria-expanded="false">Explore</button>
+    <button id="b-layers" aria-expanded="false">Layers</button>
+  </nav>
+</header>
+<div id="crumbs" role="navigation" aria-label="Where you are"></div>
+
+<section id="explore" class="pop" hidden aria-label="Explore"></section>
+<section id="layers" class="pop" hidden aria-label="Layers"></section>
+<aside id="panel" hidden aria-live="polite"></aside>
+
+<div id="ctl" role="toolbar" aria-label="View controls">
+  <button id="z-in" title="Zoom in (+)"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+  <button id="z-out" title="Zoom out (-)"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+  <button id="z-back" title="Previous view"><svg viewBox="0 0 24 24"><path d="M9 6 4 11l5 5M4 11h10a5 5 0 0 1 0 10h-3"/></svg></button>
+  <button id="z-reset" title="Re-centre"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="6"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/></svg></button>
+  <button id="z-full" title="Full screen"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button>
+</div>
+
+<footer id="time">
+  <div id="scale"><span id="s-dist"></span><span id="s-note"></span></div>
+  <div id="bar">
+    <button id="t-slow" title="Slower, then backwards"><svg viewBox="0 0 24 24"><path d="m11 6-7 6 7 6zM20 6l-7 6 7 6z"/></svg></button>
+    <button id="t-play" title="Play or pause (space)"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button>
+    <button id="t-fast" title="Faster"><svg viewBox="0 0 24 24"><path d="m13 6 7 6-7 6zM4 6l7 6-7 6z"/></svg></button>
+    <button id="t-date" title="Pick a date"></button>
+    <input id="t-pick" type="datetime-local" aria-label="Date and time" min="1960-01-01T00:00" max="2050-12-31T00:00" hidden>
+    <input id="t-slide" type="range" min="-3652" max="29220" step="1" aria-label="Date slider, 1960 to 2050">
+    <span id="t-rate"></span>
+    <button id="t-live">Live</button>
+  </div>
+</footer>
+<div id="load"><img src="img/logo.webp" alt="" width="210" height="210"><p>space<b>IT</b></p><span id="load-t">Loading the Solar System</span><i><b id="load-b"></b></i></div>
+<div id="toast" role="status" hidden></div>
+<dialog id="credits"></dialog>
+<dialog id="gkey"></dialog>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
