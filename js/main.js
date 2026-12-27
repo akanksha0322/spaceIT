@@ -12,6 +12,7 @@ import * as Snd from './sound.js';
 import * as Sky from './overhead.js';
 import * as Launch from './launches.js';
 import * as Exo from './exo-panel.js';
+import * as Memo from './memo.js';
 import { about, GROUPS } from './purpose.js';
 
 const $ = id => document.getElementById(id), stage = $('stage'), canvas = $('view');
@@ -60,7 +61,8 @@ function loop(now) {
   if (now - uiT > 120) {  uiT = now; timeText(); scaleText(); liveFacts(); if (st.D !== cD || st.focus !== cF) crumbs(); }
   requestAnimationFrame(loop);
 }
-window.SPACEIT = { Launch, Exo, exo: i => Exo.panel(LX, i), satCount: () => satCount(), LX: () => LX, Snd, Sky, about, sky: p => { skyPanel(p); }, who: () => { whoPanel(); }, st, W, S, G, get, fly, setTime, go: n => go(get(n)), Dive, street, visit: p => visit(p), jumpIn: n => jumpIn(get(n)), slice: n => slice(get(n)), pickLayer, moment: i => moment(MOMENTS[i]), adv: ms => setTime(W.t + ms), tick: dt => { Dive.tick(dt); step(dt, false); G.frame(st, dt); labels(); timeText(); scaleText(); liveFacts(); crumbs(); }, stop: () => { loop = () => { }; }, pause: t => { live = false; playing = false; setTime(t); timeUI(); }, open: o => open(o) };
+Memo.start(() => ready && !Dive.dive.on && !Dive.dive.busy && !street.busy && !document.body.classList.contains('walking') && !document.querySelector('dialog[open]') && !(phone() && !$('panel').hidden) && $('results').hidden);
+window.SPACEIT = { Memo, Launch, Exo, exo: i => Exo.panel(LX, i), satCount: () => satCount(), LX: () => LX, Snd, Sky, about, sky: p => { skyPanel(p); }, who: () => { whoPanel(); }, st, W, S, G, get, fly, setTime, go: n => go(get(n)), Dive, street, visit: p => visit(p), jumpIn: n => jumpIn(get(n)), slice: n => slice(get(n)), pickLayer, moment: i => moment(MOMENTS[i]), adv: ms => setTime(W.t + ms), tick: dt => { Dive.tick(dt); step(dt, false); G.frame(st, dt); labels(); timeText(); scaleText(); liveFacts(); crumbs(); }, stop: () => { loop = () => { }; }, pause: t => { live = false; playing = false; setTime(t); timeUI(); }, open: o => open(o) };
 
 // ---- layout
 function size() { document.body.classList.toggle('open', !$('panel').hidden); const w = innerWidth, h = innerHeight, on = !$('panel').hidden; G.resize(w, h, on && !phone() ? 180 : 0, on && phone() ? Math.round(h * .2) : 0); }
