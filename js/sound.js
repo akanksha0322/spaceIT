@@ -10,7 +10,6 @@ export const CLIPS = {
   sgra: ['Black hole at the centre of our galaxy', 'data', 'The first image of Sagittarius A*, read like a radar sweep. Brighter parts are louder. Faster, closer material sounds higher.', CH, 'Sagittarius A*'],
   v404: ['Black hole V404 Cygni', 'data', 'Rings of X-ray light bouncing off dust around the black hole, played from the centre outwards.', CH, 'V404 Cygni'],
   sun: ['The Sun, humming', 'wave', 'The whole Sun swells and shrinks as sound waves bounce around inside it. This is 40 days of that, sped up 42,000 times.', 'SOHO/MDI, A. Kosovichev, Stanford. SOHO is a project of ESA and NASA', 'Sun'],
-  earth: ['Earth’s dawn chorus', 'wave', 'Radio waves made by electrons in the belts around Earth. Played as sound, they chirp like birds.', IOWA, 'Earth'],
   whistler: ['Lightning, heard from space', 'wave', 'Radio pulses from lightning on Earth. High notes travel faster than low ones, so each flash becomes a falling whistle.', IOWA, 'Earth'],
   mars: ['Wind on Mars', 'mic', 'Recorded by the Perseverance rover on its fourth Martian day, February 2021. It is muffled because the mast was still folded down.', MARS + '/LANL/CNES/CNRS/ISAE-Supaéro', 'Mars'],
   rover: ['Perseverance driving on Mars', 'mic', 'Metal wheels crunching over rock, March 2021.', MARS, 'Perseverance'],
@@ -26,7 +25,7 @@ export const CLIPS = {
   kepler: ['A flickering star', 'data', 'The changing light of star KIC 7671081B, seen by the Kepler telescope.', 'NASA', 'Kepler'],
   sputnik: ['Sputnik 1', 'wave', 'The beep of the first satellite, 1957.', 'NASA']
 };
-const OWN = { Juno: 'ganymede', Cassini: 'saturn' }; for (const k of ['quake', 'rover', 'kepler', 'enceladus', 'uranus', 'saturn', 'ganymede', 'bowshock', 'jupiter', 'mars', 'earth', 'sun', 'v404', 'sgra']) OWN[CLIPS[k][4]] = k;
+const OWN = { Juno: 'ganymede', Cassini: 'saturn' }; for (const k of ['quake', 'rover', 'kepler', 'enceladus', 'uranus', 'saturn', 'ganymede', 'bowshock', 'jupiter', 'mars', 'sun', 'v404', 'sgra']) OWN[CLIPS[k][4]] = k;
 export const clipFor = o => !o ? null : OWN[o.name] || (o.kind === 'bh' ? 'perseus' : null);
 
 export const sound = { on: true, ok: false, key: null };
