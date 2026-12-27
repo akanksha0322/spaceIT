@@ -19,7 +19,7 @@ export const QUOTES = [ // add or change lines here: [quote, who said it]
   ['Forgetting is human. Losing it is optional.']
 ];
 // timing, in seconds: the first quote, how long each stays, and the shortest and longest wait before the next
-export const TIMES = { first: 4, stay: 15, min: 60, max: 120 };
+export const TIMES = { first: 4, stay: 15, min: 300, max: 480 };
 const $ = id => document.getElementById(id);
 export const state = { due: 0, left: 0, at: 0, over: false, last: -1 };
 const gap = () => (TIMES.min + Math.random() * (TIMES.max - TIMES.min)) * 1000;
@@ -37,7 +37,10 @@ export function hide() { $('memo-q').hidden = true; $('memo').classList.remove('
 export function start(free) {
   if (!$('memo-b')) return; // an older cached page
   const box = $('memo-q'); $('memo-b').href = LINK; $('memo-x').onclick = hide; $('memo-a').addEventListener('click', () => setTimeout(hide, 300));
-  box.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') state.over = true; }); box.addEventListener('pointerleave', () => { state.over = false; });
+  // pointing at the planet brings up a quote, and it stays while the mouse is on the planet or the quote
+  const b = $('memo-b'); let touch = false; b.addEventListener('pointerdown', e => { touch = e.pointerType !== 'mouse'; });
+  for (const x of [b, box]) { x.addEventListener('pointerenter', e => { if (e.pointerType !== 'mouse') return; if (box.hidden && free()) show(); state.over = true; }); x.addEventListener('pointerleave', () => { if (state.over) state.left = Math.min(state.left, 5000); state.over = false; }); }
+  b.addEventListener('click', e => { if (touch && box.hidden) { e.preventDefault(); show(); } }); // phones have no hover: first tap shows the quote, the next one opens the link
   setInterval(() => {
     const now = performance.now(), dt = Math.min(now - state.at, 3000); state.at = now; if (document.hidden) return; const ok = free(); if (!state.due) { if (ok) state.due = Date.now() + TIMES.first * 1000; return; }
     if (!box.hidden) { if (!ok) return hide(); if (!state.over && !box.contains(document.activeElement)) { state.left -= dt; if (state.left <= 0) hide(); } } else if (ok && Date.now() >= state.due) show();
