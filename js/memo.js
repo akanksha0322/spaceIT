@@ -1,4 +1,4 @@
-// The little forget-me-not in the corner. Every 5 to 10 minutes it says something about remembering and forgetting.
+// The little ringed planet in the corner. By itself, it keeps saying things about remembering and forgetting.
 export const LINK = 'https://link.thine.com/?c=neverforgetagain';
 export const QUOTES = [ // add or change lines here: [quote, who said it]
   ['Nothing is ever really lost to us as long as we remember it.', 'L. M. Montgomery'],
@@ -18,9 +18,11 @@ export const QUOTES = [ // add or change lines here: [quote, who said it]
   ['You remembered the song. You forgot why you walked in.'],
   ['Forgetting is human. Losing it is optional.']
 ];
-const MIN = 60e3, STAY = 15e3, $ = id => document.getElementById(id);
-export const state = { due: Date.now() + MIN, left: 0, at: 0, over: false, last: -1 };
-const gap = () => (5 + Math.random() * 5) * MIN;
+// timing, in seconds: the first quote, how long each stays, and the shortest and longest wait before the next
+export const TIMES = { first: 4, stay: 15, min: 60, max: 120 };
+const $ = id => document.getElementById(id);
+export const state = { due: 0, left: 0, at: 0, over: false, last: -1 };
+const gap = () => (TIMES.min + Math.random() * (TIMES.max - TIMES.min)) * 1000;
 // a shuffled deck, kept between visits, so nothing repeats until every quote has been shown
 let deck = []; try { deck = (JSON.parse(localStorage.getItem('spaceit-memo') || '[]')).filter(i => QUOTES[i]); } catch { }
 function next() {
@@ -29,15 +31,15 @@ function next() {
 }
 export function show() {
   const [q, who] = next(), a = $('memo-a'), box = $('memo-q'); a.href = LINK; a.querySelector('q').textContent = q; a.querySelector('cite').textContent = who || ''; a.querySelector('cite').hidden = !who;
-  box.hidden = false; box.style.animation = 'none'; box.offsetWidth; box.style.animation = ''; $('memo').classList.add('on'); state.left = STAY; state.at = performance.now();
+  box.hidden = false; box.style.animation = 'none'; box.offsetWidth; box.style.animation = ''; $('memo').classList.add('on'); state.left = TIMES.stay * 1000; state.at = performance.now();
 }
 export function hide() { $('memo-q').hidden = true; $('memo').classList.remove('on'); state.left = 0; state.over = false; state.due = Date.now() + gap(); }
 export function start(free) {
   if (!$('memo-b')) return; // an older cached page
-  const box = $('memo-q'); $('memo-b').onclick = show; $('memo-x').onclick = hide; $('memo-a').addEventListener('click', () => setTimeout(hide, 300));
+  const box = $('memo-q'); $('memo-b').href = LINK; $('memo-x').onclick = hide; $('memo-a').addEventListener('click', () => setTimeout(hide, 300));
   box.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') state.over = true; }); box.addEventListener('pointerleave', () => { state.over = false; });
   setInterval(() => {
-    const now = performance.now(), dt = Math.min(now - state.at, 3000); state.at = now; if (document.hidden) return; const ok = free();
+    const now = performance.now(), dt = Math.min(now - state.at, 3000); state.at = now; if (document.hidden) return; const ok = free(); if (!state.due) { if (ok) state.due = Date.now() + TIMES.first * 1000; return; }
     if (!box.hidden) { if (!ok) return hide(); if (!state.over && !box.contains(document.activeElement)) { state.left -= dt; if (state.left <= 0) hide(); } } else if (ok && Date.now() >= state.due) show();
   }, 500);
 }
