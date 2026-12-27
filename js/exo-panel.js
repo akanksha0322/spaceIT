@@ -1,0 +1,29 @@
+// Planets around other stars, as a browsable section.
+import { S, W } from './world.js';
+import * as Launch from './launches.js';
+const ODD = [
+  ['55 Cnc e', 'A year here lasts 18 hours. It is so close to its star that the surface is probably molten rock.'], ['HD 189733 b', 'Looks deep blue. The colour is thought to come from clouds full of tiny glassy particles, in very fast winds.'], ['WASP-12 b', 'Its star is pulling it into an egg shape and slowly swallowing it.'], ['Kepler-16 b', 'Two suns in the sky. It was the first planet clearly seen to circle a pair of stars.'], ['PSR B1257+12 c', 'It circles a dead star called a pulsar. Its system was the first ever confirmed, in 1992.'], ['KELT-9 b', 'The day side is hotter than many stars.'], ['WASP-76 b', 'So hot that iron turns to vapour on the day side.'], ['TrES-2 b', 'One of the darkest planets known. It reflects less than 1% of the light that hits it.'], ['HD 80606 b', 'Its path is so stretched that it swings right past its star and heats up by hundreds of degrees in hours.'], ['Kepler-51 b', 'A “super-puff”: about 7 times as wide as Earth but only about twice its mass, as light as candy floss for its size.'], ['PDS 70 b', 'A baby planet, still growing inside the disc of dust around its young star.'], ['TRAPPIST-1 e', 'One of seven Earth-sized planets packed around one small, cool star.']
+];
+const by = f => (a, b) => f(a) - f(b), nf = (n, d = 0) => n.toLocaleString('en-US', { maximumFractionDigits: d }), text = {};
+export const mild = () => S.planets.filter(o => o.re && o.re >= .7 && o.re <= 1.7 && o.teq && o.teq > 190 && o.teq < 320).sort(by(o => o.ly));
+export const newest = () => S.planets.slice().sort((a, b) => (b.pub || String(b.yr)).localeCompare(a.pub || String(a.yr)) || a.ly - b.ly);
+export const odd = () => ODD.map(([n]) => S.planets.find(o => o.name === n)).filter(Boolean);
+export const suns = () => S.planets.filter(o => o.cb).sort(by(o => o.ly));
+export const hottest = () => S.planets.filter(o => o.teq).sort(by(o => -o.teq));
+export function ready() { for (const [n, t] of ODD) { const o = S.planets.find(p => p.name === n); if (o) { o.text = t; text[n] = t; } } }
+const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'], found = o => /^\d{4}-\d\d$/.test(o.pub || '') ? MON[+o.pub.slice(5) - 1] + ' ' + o.pub.slice(0, 4) : String(o.yr);
+const days = d => d < 2 ? nf(d * 24, 0) + '-hour year' : d < 900 ? nf(d, d < 20 ? 1 : 0) + '-day year' : nf(d / 365.25, 0) + '-year orbit';
+const TABS = [
+  ['Newest', newest, 'The latest planets added to NASA’s list, newest first.', o => found(o)], ['Most like Earth', mild, 'About Earth’s size and not too hot or cold, nearest first. Nobody knows yet if any of them has air, water or life.', o => o.ly], ['Nearest', () => S.planets.slice().sort(by(o => o.ly)), 'Even the closest is over 4 light-years away, about 40 trillion km.', o => o.ly], ['Hottest', hottest, 'Estimated temperatures. Most of these are giants almost touching their star.', o => nf(o.teq - 273) + ' °C'], ['Strangest', odd, 'Our picks.', o => o.ly], ['Two suns', suns, 'These circle a pair of stars. From many of them you would see two suns.', o => o.ly]
+];
+let tab = 0;
+export function panel(X, t = tab) {
+  const { el } = X, p = X.fresh(); tab = t; X.panelIs('exo'); p.append(X.xBtn(), el('p', { className: 'k', text: 'Exoplanets' }), el('h1', { text: 'Planets around other stars' })); X.size(); if (!S.planets.length) { p.append(el('p', { text: 'Still loading. Open this again in a moment.' })); return; }
+  const c = W.exo || { n: S.planets.length, y: {} }, now = new Date().getFullYear(), y = c.y[now] > 20 ? now : now - 1;
+  p.append(el('div', { className: 'stats' }, el('div', {}, el('b', { text: nf(c.n) }), el('small', { text: 'confirmed so far' })), el('div', {}, el('b', { text: nf(c.y[y] || 0) }), el('small', { text: 'found in ' + y })), el('div', {}, el('b', { text: nf(mild().length) }), el('small', { text: 'Earth-sized and mild' }))));
+  const [, f, note, right] = TABS[t], l = f(), box = el('div'), chips = el('div', { className: 'chips' }, ...TABS.map(([n], i) => el('button', { className: i === t ? 'on' : '', text: n, on: () => { const y = p.scrollTop; panel(X, i); p.scrollTop = y; } }))); let k = 0;
+  const more = () => { box.querySelector('.more-l')?.remove(); for (const o of l.slice(k, k += 30)) { const r = right(o); box.append(el('button', { className: 'row lrow', on: () => X.open(o) }, el('i', { style: '--c:' + ['#5fe0a0', '#ffd27a', '#8fb4ff', '#ffb27a'][o.cls] }), el('span', {}, el('b', { text: o.name }), el('em', { text: t === 4 ? text[o.name] : [o.type, o.per && days(o.per), t !== 3 && o.teq ? nf(o.teq - 273) + ' °C' : null, typeof r === 'number' ? null : nf(o.ly, o.ly < 100 ? 1 : 0) + ' light-years'].filter(Boolean).join(' · ') })), el('small', { text: typeof r === 'number' ? nf(r, r < 100 ? 1 : 0) + ' ly' : r }))); } if (k < l.length) box.append(el('button', { className: 'more-l', text: 'Show more', on: more })); }; more();
+  p.append(chips, el('p', { className: 'list-t', text: note }), box);
+  const hunt = Launch.all().filter(x => /^(PLATO|ARIEL|Aspera)|Lazuli|Xuntian/.test(x.n)); if (hunt.length) p.append(el('h2', { text: 'Telescopes launching next' }), ...hunt.map(x => el('button', { className: 'row lrow', on: () => Launch.show(x) }, el('i', { style: '--c:#c9b6ff' }), el('span', {}, el('b', { text: x.n }), el('em', { text: { PLATO: 'Will look for Earth-like planets around Sun-like stars', ARIEL: 'Will study the air of about 1,000 exoplanets' }[x.n] || 'Space telescope' })), el('small', { text: Launch.when(x, 1) }))));
+  p.append(el('p', { className: 'src' }, 'Source: ', el('a', { href: 'https://exoplanetarchive.ipac.caltech.edu/', target: '_blank', rel: 'noopener', text: 'NASA Exoplanet Archive' }), '. How the planets look here is illustrated: nobody has photographed their surfaces.'));
+}

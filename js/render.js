@@ -12,7 +12,7 @@ import { W, P, basis, S, orbitPoints, satState, satsValid, get } from './world.j
 
 export const asset = p => (window.SPACEIT_ASSETS && window.SPACEIT_ASSETS[p]) || p;
 export const V3 = v => new THREE.Vector3(...sc(v));
-export const layers = { orbits: 1, labels: 1, moons: 1, small: 1, belts: 1, sats: 1, craft: 1, trails: 1, sites: 1, stars: 1, exo: 1, bh: 1, galaxy: 1, clouds: 1, borders: 1 };
+export const layers = { orbits: 1, labels: 1, moons: 1, small: 1, belts: 1, sats: 1, craft: 1, trails: 1, sites: 1, stars: 1, exo: 1, bh: 1, galaxy: 1, clouds: 1, borders: 1, pads: 1 };
 export const R = { trueScale: false, maxEnlarge: 1, w: 1, h: 1 };
 
 let renderer, scene, camera, sunLight, loader, texLoader;
@@ -312,6 +312,7 @@ export function buildBelts(chunks) {
 }
 let satN = 0, satI = 0, satT = null, satV = 0;
 export function buildSats() {
+  if (sats) { scene.remove(sats); sats.geometry.dispose(); sats.material.dispose(); satT = null; satI = satV = 0; }
   const n = W.sats.length, g = new THREE.BufferGeometry(); for (const [k, s] of [['position', 3], ['vel', 3], ['t0', 1], ['col', 3]]) g.setAttribute(k, new THREE.BufferAttribute(new Float32Array(n * s), s).setUsage(THREE.DynamicDrawUsage));
   W.sats.forEach((s, i) => { g.attributes.col.array.set(s.name.startsWith('STARLINK') ? [.42, .62, 1] : s.mm < 1.1 ? [1, .78, .42] : [.95, .97, 1], i * 3); g.attributes.position.array[i * 3] = NaN; }); satN = n; g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e9);
   sats = new THREE.Points(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { off: { value: new THREE.Vector3() }, inv: { value: 1 }, t: { value: 0 }, dpr: { value: renderer.getPixelRatio() }, op: { value: 1 }, big: { value: 1 }, km: { value: 1 } },

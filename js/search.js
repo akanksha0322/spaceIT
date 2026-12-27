@@ -32,7 +32,8 @@ function ask(q) {
   const m = q.match(/moons? (?:of|around|orbiting) (\w+)|(\w+?)s? (?:\w+ )?moons?$/), pn = m && (m[1] || m[2]), pl = pn && W.all.find(o => o.kind !== 'moon' && (plain(o.name) === pn || plain(o.name) + 's' === pn));
   if (/moon/.test(q) && (pl || big || small)) { const l = kind('moon').filter(o => !pl || o.parent === pl).sort(by(o => small ? o.r : -o.r)); if (l.length) return [(small ? 'Smallest' : 'Largest') + ' moons' + (pl ? ' of ' + pl.name : ''), l]; }
   if (/earth.?like|habitable|life|similar to earth|another earth/.test(q)) return ['Roughly Earth-sized and mild, nearest first. Nobody knows yet if any has air or life.', S.planets.filter(o => o.re && o.re >= .7 && o.re <= 1.7 && o.teq && o.teq > 190 && o.teq < 320).sort(by(o => o.ly)).slice(0, 40)];
-  if (/new(est)?|recent|latest/.test(q) && /planet/.test(q)) return ['Newest planets around other stars', S.planets.slice().sort(by(o => -o.yr)).slice(0, 60)];
+  if (/new(est)?|recent|latest/.test(q) && /planet/.test(q)) return ['Newest planets around other stars', S.planets.slice().sort((a, b) => (b.pub || String(b.yr)).localeCompare(a.pub || String(a.yr)) || a.ly - b.ly).slice(0, 60)];
+  if (/two suns|two stars|binary/.test(q)) return ['Planets with two suns, nearest first', S.planets.filter(o => o.cb).sort(by(o => o.ly)).slice(0, 60)];
   if (/hot/.test(q) && /planet/.test(q)) return ['Hottest known planets', S.planets.filter(o => o.teq).sort(by(o => -o.teq)).slice(0, 40)];
   if (/exoplanet|planets? around|other stars|super.?earth|gas giants?/.test(q)) { const f = /super/.test(q) ? 1 : /gas giant/.test(q) ? 3 : -1; return ['Planets around other stars, nearest first', S.planets.filter(o => f < 0 || o.cls === f).sort(by(o => o.ly)).slice(0, 60)]; }
   if (/star/.test(q) && (near || /^stars?$/.test(q))) return ['Nearest stars', S.names.slice().sort(by(o => o.ly)).slice(0, 40)];

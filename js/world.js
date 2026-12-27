@@ -126,6 +126,11 @@ export function refreshSats(rows) { // newer elements, same objects
   }
   W.satsUpdated = midEpoch(); return n;
 }
+// a whole new list: update what we know, add what was launched since, drop what has come down
+export function mergeSats(rows) {
+  const seen = new Set(); let add = 0; for (const [name, norad, ep, mm, e, i, om, w, ma, b] of rows) { seen.add(norad); const s = W.satBy[norad], q = { ep: ep * 1000, mm, e, i, om, w, ma, b, rec: null }; if (!s) { W.sats.push(W.satBy[norad] = { name, norad, ...q }); add++; } else { s.name = name; if (q.ep > s.ep) Object.assign(s, q); } }
+  W.sats = W.sats.filter(s => seen.has(s.norad) || s.obj); W.satsUpdated = midEpoch(); return add;
+}
 export const satRec = s => rec(s);
 const rec = s => s.rec ||= json2satrec({ OBJECT_NAME: s.name, OBJECT_ID: '', EPOCH: new Date(s.ep).toISOString().replace('Z', ''), MEAN_MOTION: s.mm, ECCENTRICITY: s.e, INCLINATION: s.i, RA_OF_ASC_NODE: s.om, ARG_OF_PERICENTER: s.w, MEAN_ANOMALY: s.ma,
   EPHEMERIS_TYPE: 0, CLASSIFICATION_TYPE: 'U', NORAD_CAT_ID: s.norad, ELEMENT_SET_NO: 999, REV_AT_EPOCH: 1, BSTAR: s.b, MEAN_MOTION_DOT: 0, MEAN_MOTION_DDOT: 0 });
@@ -159,8 +164,8 @@ const kindOf = (r, m, t) => {
 };
 export function addExo(rows) {
   const near = S.names;
-  for (const [name, host, ra, dec, ly, re, me, per, au, yr, how, teq, ins, teff, rs, fac] of rows) {
-    if (ly == null) continue;
+  for (const [name, host, ra, dec, ly, re, me, per, au, yr, how, teq, ins, teff, rs, fac, pub, cb] of rows) {
+    const y = (W.exo ||= { n: rows.length, y: {} }).y; y[yr] = (y[yr] || 0) + 1; if (ly == null) continue;
     let h = S.hostBy[host];
     if (!h) {
       const p = radec(ra, dec, ly * LY); // reuse a named catalogue star if it is the same one
@@ -172,7 +177,7 @@ export function addExo(rows) {
     const [type, cls] = kindOf(re, me), t = teq ?? (ins ? Math.round(278 * ins ** .25) : null), rr = re ?? [1, 1.6, 3.8, 11.5][cls];
     const a = au ?? (per ? ((per / 365.25) ** 2) ** (1 / 3) : 1), ph = hash(name) * 360;
     const e = { a: a * AU, e: 0, i: 8, om: 40, w: 0, ma: ph, jd: 2461397.5, n: 360 / (per || a ** 1.5 * 365.25) };
-    const o = reg({ name, kind: 'exo', type, cls, ly, re, me, per, au, yr, how, teq: t, teqGiven: teq != null, ins, fac, r: rr * 6371, color: '#c9b6ff', parent: h, el: e, period: 360 / e.n, src: ['exo'], loc: () => kepler(e, W.jdt), rot: 1 + hash(name + 'r') * 2, seed: hash(name) * 50, text: '' });
+    const o = reg({ name, kind: 'exo', type, cls, ly, re, me, per, au, yr, how, teq: t, teqGiven: teq != null, ins, fac, pub, cb, r: rr * 6371, color: '#c9b6ff', parent: h, el: e, period: 360 / e.n, src: ['exo'], loc: () => kepler(e, W.jdt), rot: 1 + hash(name + 'r') * 2, seed: hash(name) * 50, text: '' });
     h.planets.push(o); S.planets.push(o);
   }
   for (const h of S.hosts) h.planets.sort((a, b) => a.el.a - b.el.a);
