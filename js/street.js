@@ -57,7 +57,7 @@ export async function enter({ lat, lon, km, bearing = 0 }, target) {
     if (!street.map) {
       const m = street.map = new lib.Map({ container: el, style: satStyle(), ...view, maxPitch: 80, maxZoom: 19.8, minZoom: 1, attributionControl: { compact: true }, canvasContextAttributes: { antialias: true }, fadeDuration: 150 });
       m.setVerticalFieldOfView?.(FOV); m.on('error', e => { if (street.then || /^(wb|tt)/.test(e.sourceId || '')) return; const t = e.error?.message || ''; if (/Failed to fetch|NetworkError/.test(t)) hooks.toast?.('Some map pieces didn’t load. Check your connection.'); });
-      ready = new Promise(r => { m.once('load', r); setTimeout(r, 6000); }); m.on('style.load', dress); m.on('moveend', photoDate);
+      ready = new Promise(r => { m.once('load', r); setTimeout(r, 6000); }); m.on('style.load', dress); m.on('moveend', photoDate); for (const e of ['moveend', 'idle']) m.on(e, lift); m.on('sourcedata', e => { if (e.sourceId === 'dem') lift(); });
       el.addEventListener('wheel', e => { if (e.deltaY < 0) deeper(-e.deltaY * (e.deltaMode ? 30 : 1) * (e.ctrlKey ? 4 : 1)); else dig = 0; }, { capture: true, passive: true });
       let pd = 0; const gap = e => Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY); el.addEventListener('touchmove', e => { if (e.touches.length !== 2) return; const d = gap(e); if (pd && d > pd) deeper((d - pd) * 4); pd = d; }, { capture: true, passive: true }); el.addEventListener('touchend', () => pd = 0, { passive: true });
       m.on('move', () => { if (!street.on || leaving) return; const k = altOf(); readout(k); if (k > 1500 && !street.flying) leave(); });
@@ -84,6 +84,9 @@ function buildBar() {
   document.getElementById('more-box')?.remove(); more.id = 'more-box'; document.body.append(more); street.map.on('mousedown', () => more.hidden = true); alt = document.createElement('span'); bar.append(alt);
 }
 
+// ground heights can arrive after the camera has. Without this the camera can end up below the ground, looking at nothing
+let lifting = 0; function lift() { const m = street.map; if (lifting || !m?.terrain || m.isMoving()) return; let e; try { e = m.terrain.getElevationForLngLatZoom(m.getCenter(), m.transform.tileZoom); } catch { return; } if (isFinite(e) && Math.abs(e - m.getCenterElevation()) > 1.5) { lifting = 1; m.setCenterElevation(e); lifting = 0; } }
+
 // ---- everything drawn on top of the base map. Runs again whenever the style changes
 const small = () => innerWidth <= 820; let ovReady;
 async function dress() {
@@ -108,7 +111,15 @@ export { goWalk };
 
 // ---- then and now: Esri keeps every past version of its photo map, back to 2014
 let years, map2, tbox, dq = 0; const NOWY = () => years[years.length - 1];
-async function loadYears() { if (years) return years; const j = await (await fetch('https://s3-us-west-2.amazonaws.com/config.maptiles.arcgis.com/waybackconfig.json')).json(), by = {}; for (const k in j) { const d = j[k].itemTitle.slice(-11, -1), y = +d.slice(0, 4); if (!by[y] || by[y].d < d) by[y] = { y, d, url: j[k].itemURL.replace('{level}', '{z}').replace('{row}', '{y}').replace('{col}', '{x}'), meta: j[k].metadataLayerUrl }; } return years = Object.values(by).sort((a, b) => a.y - b.y); }
+async function loadYears() { if (years) return years; const j = await (await fetch('https://s3-us-west-2.amazonaws.com/config.maptiles.arcgis.com/waybackconfig.json')).json(), by = {}; for (const k in j) { const d = j[k].itemTitle.slice(-11, -1), y = +d.slice(0, 4); if (!by[y] || by[y].d < d) by[y] = { y, d, url: 'wb://' + j[k].itemURL.match(/tile\/(\d+)\//)[1] + '/{z}/{x}/{y}', meta: j[k].metadataLayerUrl }; } return years = Object.values(by).sort((a, b) => a.y - b.y); }
+// some versions have no photo this close for a place. Then the wider photo is enlarged, instead of leaving a hole
+const WB = 'https://wayback.maptiles.arcgis.com/arcgis/rest/services/World_Imagery/WMTS/1.0.0/default028mm/MapServer/tile/'; let wbOn;
+async function wbTile({ url }, a) {
+  const [rel, z, x, y] = url.slice(5).split('/').map(Number); let last; for (let d = 0; d < 6 && z - d > 0; d++) {
+    let b; try { const q = await fetch(`${WB}${rel}/${z - d}/${y >> d}/${x >> d}`, { signal: a.signal }); if (!q.ok) continue; b = await q.blob(); } catch (e) { if (a.signal.aborted) throw e; last = e; continue; }
+    if (!d) return { data: await b.arrayBuffer() }; const n = 2 ** d, s = 256 / n, im = await createImageBitmap(b), c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(im, (x % n) * s, (y % n) * s, s, s, 0, 0, 256, 256); return { data: await (await new Promise(r => c.toBlob(r, 'image/jpeg', .92))).arrayBuffer() };
+  } throw last || Error('no photo');
+}
 const past = Y => ({ type: 'raster', tiles: [Y.url], tileSize: 256, maxzoom: 19, attribution: 'Esri World Imagery Wayback' });
 function showYear(y) {
   const m = street.map; street.year = y; for (const Y of years) { const id = 'wb' + Y.y, on = Y.y === y && !street.split; if (on && !m.getSource(id)) { m.addSource(id, past(Y)); m.addLayer({ id, type: 'raster', source: id, paint: { 'raster-fade-duration': 250 } }, m.getLayer('road-small') ? 'road-small' : undefined); } if (m.getLayer(id)) { if (on) m.moveLayer(id, 'road-small'); m.setPaintProperty(id, 'raster-opacity', on ? 1 : 0); } }
@@ -116,12 +127,14 @@ function showYear(y) {
 }
 async function photoDate() { // when was the photo under the middle of the screen really taken?
   if (!street.then || !tbox) return; const me = ++dq, c = street.map.getCenter(), z = Math.round(street.map.getZoom() + 1), Y = street.year ? years.find(q => q.y === street.year) : street.split ? years[0] : NOWY(), out = tbox.querySelector('.when'); out.textContent = 'Checking when this photo was taken…';
-  const ask = async Y => { for (const l of [23 - z, 22 - z, 24 - z, 21 - z, 25 - z]) { if (l < 0 || l > 13) continue; try { const j = await (await fetch(`${Y.meta}/${l}/query?f=json&where=1%3D1&outFields=SRC_DATE2&geometry=${c.lng.toFixed(5)},${c.lat.toFixed(5)}&returnGeometry=false&geometryType=esriGeometryPoint&inSR=4326&spatialRel=esriSpatialRelIntersects`)).json(), d = j.features?.[0]?.attributes?.SRC_DATE2; if (d) return new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }); } catch { } } };
+  const one = async (Y, l) => { try { const j = await (await fetch(`${Y.meta}/${l}/query?f=json&where=1%3D1&outFields=SRC_DATE2&geometry=${c.lng.toFixed(5)},${c.lat.toFixed(5)}&returnGeometry=false&geometryType=esriGeometryPoint&inSR=4326&spatialRel=esriSpatialRelIntersects`, { signal: AbortSignal.timeout(6000) })).json(); return j.features?.[0]?.attributes?.SRC_DATE2; } catch { } };
+  const ask = async Y => { const d = (await Promise.all([23 - z, 24 - z, 25 - z, 26 - z, 27 - z].filter(l => l >= 0 && l < 14).map(l => one(Y, l)))).find(Boolean); return d && new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }); };
   const [a, b] = await Promise.all([ask(Y), street.split ? ask(NOWY()) : 0]); if (me !== dq || !street.then) return; out.textContent = street.split ? `Left: ${a ? 'taken ' + a : 'date not listed'}. Right: ${b ? 'taken ' + b : 'date not listed'}.` : a ? 'Photo taken ' + a : 'Esri doesn’t list the date of this photo'; }
 async function thenNow(on) {
   if (!on) { if (!street.then) return; street.then = false; split(false); street.year = 0; if (years && street.mode === 'sat') showYear(0); tbox?.remove(); tbox = null; street.bThen?.setAttribute('aria-pressed', false); return; }
   if (street.mode !== 'sat') { hooks.toast?.('Switch the street map off first. Old photos only work on the photo view.'); return; }
   try { await loadYears(); } catch { return hooks.toast?.('Old photos didn’t load. Check your connection.'); }
+  if (!wbOn) { wbOn = 1; lib.addProtocol('wb', wbTile); }
   street.then = true; street.bThen?.setAttribute('aria-pressed', true); const m = street.map; tbox = document.createElement('div'); tbox.id = 'years'; const a = years[0].y, z = NOWY().y;
   tbox.innerHTML = `<div class="yr"><b></b><span class="when"></span></div><div class="ysl"><button class="pl" title="Play through the years"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z" fill="currentColor"/></svg></button><input type="range" min="${a}" max="${z}" step="1" value="${a}" aria-label="Year"><button class="sp" aria-pressed="false">Split screen</button></div><p>Year = the version of the map. The photo itself can be older.</p>`;
   document.body.append(tbox); const s = tbox.querySelector('input'), t = tbox.querySelector('b'), set = y => { s.value = y; t.textContent = street.split ? `${y} | now` : y >= z ? 'Now' : y; showYear(y >= z && !street.split ? 0 : y); }; street.setYear = set; s.oninput = () => { play(0); set(+s.value); }; let tm = 0; const play = v => { clearInterval(tm); tm = 0; tbox?.querySelector('.pl').classList.toggle('on', !!v); if (v) { let y = +s.value >= z ? a : +s.value; set(y); tm = setInterval(() => { if (!street.then) return clearInterval(tm); if (++y > z) return play(0); set(y); }, 1900); } }; tbox.querySelector('.pl').onclick = () => play(!tm);
