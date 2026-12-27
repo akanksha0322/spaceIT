@@ -30,7 +30,7 @@ No build step. Serve the folder and open it:
 
 ## The quotes
 
-The forget-me-not in the corner shows a quote about memory every 5 to 10 minutes. Clicking the quote opens Thine. To change the quotes or the link, edit the top of `js/memo.js`.
+The ringed planet in the corner shows a quote about memory by itself: the first a few seconds after opening, then one every 1 to 2 minutes. Clicking the quote or the planet opens Thine. To change the quotes, the timing or the link, edit the top of `js/memo.js`.
 
 ## Live traffic for everyone
 
