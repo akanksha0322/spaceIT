@@ -1,3 +1,6 @@
+import { LineSegments2 } from 'three/addons/lines/LineSegments2.js';
+import { LineSegmentsGeometry } from 'three/addons/lines/LineSegmentsGeometry.js';
+import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
 // Drawing. The focus point is always at the scene origin and the camera is always 1 unit away,
 // so nothing jitters: only camera-relative numbers ever reach the graphics card.
 import * as THREE from 'three';
@@ -9,7 +12,7 @@ import { W, P, basis, S, orbitPoints, satState, satsValid, get } from './world.j
 
 export const asset = p => (window.SPACEIT_ASSETS && window.SPACEIT_ASSETS[p]) || p;
 export const V3 = v => new THREE.Vector3(...sc(v));
-export const layers = { orbits: 1, labels: 1, moons: 1, small: 1, belts: 1, sats: 1, craft: 1, trails: 1, sites: 1, stars: 1, exo: 1, bh: 1, galaxy: 1, clouds: 1 };
+export const layers = { orbits: 1, labels: 1, moons: 1, small: 1, belts: 1, sats: 1, craft: 1, trails: 1, sites: 1, stars: 1, exo: 1, bh: 1, galaxy: 1, clouds: 1, borders: 1 };
 export const R = { trueScale: false, maxEnlarge: 1, w: 1, h: 1 };
 
 let renderer, scene, camera, sunLight, loader, texLoader;
@@ -359,6 +362,16 @@ const M4 = new THREE.Matrix4();
 function orient(g, o) { const [pm, n, e] = basis(o).map(sc); M4.makeBasis(new THREE.Vector3(...pm), new THREE.Vector3(...n), new THREE.Vector3(-e[0], -e[1], -e[2])); g.quaternion.setFromRotationMatrix(M4); }
 export let shown = [];
 let clock = 0;
+// ---- country borders. Solid where both sides agree, dashed where they don't
+let bord; export function buildBorders([a, b]) {
+  bord = new THREE.Group(); [a, b].forEach((L, k) => { const v = []; for (const l of L) { let x = l[0], y = l[1], p = null; for (let i = 0; i < l.length; i += 2) { if (i) { x += l[i]; y += l[i + 1]; } const f = y / 5729.578, o = x / 5729.578, q = [Math.cos(f) * Math.cos(o), Math.sin(f), Math.cos(f) * Math.sin(o)]; if (p) v.push(...p, ...q); p = q; } }
+    const g = new LineSegmentsGeometry(); g.setPositions(v); const m = new LineMaterial({ color: 0xffe3ad, linewidth: 1.5, transparent: true, opacity: .7, depthWrite: false, side: THREE.DoubleSide, dashed: !!k, dashSize: .006, gapSize: .005 }), l = new LineSegments2(g, m); if (k) l.computeLineDistances(); l.frustumCulled = false; bord.add(l); }); bord.visible = false; bord.matrixAutoUpdate = false; scene.add(bord);
+}
+function drawBorders(foc) {
+  if (!bord) return; const E = get('Earth'), on = layers.borders && !cut && (foc === E || foc.parent === E), h = on ? len(sub(camKm, P(E))) / E.r : 99, op = (1 - smooth(4, 9, h)); bord.visible = on && op > .02; if (!bord.visible) return;
+  const [a, n, e] = basis(E), k = E.r * 1.0015 / D, c = sc(mul(sub(P(E), F), 1 / D)), V = v => new THREE.Vector3(...sc(v)); bord.matrix.makeBasis(V(a), V(n), V(e)).scale(new THREE.Vector3(k, k, k)).setPosition(...c); bord.matrixWorldNeedsUpdate = true; for (const l of bord.children) { l.material.opacity = .72 * op; l.material.resolution.set(R.w, R.h); }
+}
+
 export function frame(st, dt) {
   clock += dt; F = st.F; D = st.D; dir = st.dir; camKm = add(F, mul(dir, D)); R.D = D;
   camera.position.set(...sc(dir)); camera.up.set(0, 1, 0); camera.lookAt(0, 0, 0); camera.updateMatrixWorld(); pv.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
@@ -424,7 +437,7 @@ export function frame(st, dt) {
   if (gal) { const op = smooth(900, 12000, far); gal.visible = op > .001 && !!layers.galaxy; core.visible = gal.visible && D > 3e3 * LY; gal.material.uniforms.op.value = op; gal.material.uniforms.cam.value.set(...cl); const G = P(get('Sagittarius A*') || sun); core.position.set(...sc(mul(sub(G, F), 1 / D))); core.scale.setScalar(30000 * LY / D); core.material.opacity = .5 * op * smooth(3e3 * LY, 4e4 * LY, D); }
   if (belts) { const op = smooth(4e7, 4e8, D) * (1 - smooth(4e11, 2e12, D)); belts.visible = !!layers.belts && op > .01; belts.material.uniforms.cam.value.set(...mul(camKm, 1 / AU)); belts.material.uniforms.dt.value = W.jd - 2461397.5; belts.material.uniforms.op.value = op * .8; }
   if (sats) { const E = P(get('Earth')), de = len(sub(camKm, E)); const op = (1 - smooth(2.2e5, 6e5, de)) * (1 - smooth(900, 3600, Math.abs(st.rate))); sats.visible = !!layers.sats && !cut && op > .02 && satsValid(); if (sats.visible) { stepSats(st.rate); const u = sats.material.uniforms; u.off.value.set(...sc(mul(sub(E, F), 1 / D))); u.inv.value = 1 / D; u.km.value = D; u.t.value = (W.t - satT) / 1000; u.op.value = op * (D < 30 ? .45 : .7) * (1 - .62 * smooth(2.4e4, 1.3e4, de)) * (D < 2e3 ? .5 : 1) * (foc.kind === 'site' || foc === get('Earth') ? smooth(7300, 9600, de) : 1); u.big.value = clamp(2.6 * (2.5e4 / de) ** .35, 1.5, 3.2); } }
-  renderer.render(scene, camera);
+  drawBorders(foc); renderer.render(scene, camera);
 }
 function drawOrbit(o, sep, dist, foc, vis = true) {
   let l = orbits.get(o); const small = o.kind === 'dwarf' || o.kind === 'asteroid' || o.kind === 'comet', mine = foc === o;
