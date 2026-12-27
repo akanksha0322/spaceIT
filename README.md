@@ -28,6 +28,10 @@ No build step. Serve the folder and open it:
 
 `.github/workflows/daily.yml` runs once a day. It collects new launches, planets and satellites with `scripts/update.mjs` and saves them on the `live` branch, which the site reads. If a source is down, the last good copy stays. To run it by hand: Actions, Update live data, Run workflow. GitHub pauses scheduled jobs after 60 days with no changes to the repo and emails you first; one click turns it back on. If you copy this repo, change the address at the top of `js/launches.js`.
 
+## The quotes
+
+The forget-me-not in the corner shows a quote about memory every 5 to 10 minutes. Clicking the quote opens Thine. To change the quotes or the link, edit the top of `js/memo.js`.
+
 ## Live traffic for everyone
 
 Visitors are asked for their own TomTom key. To give everyone traffic, put your key in `js/keys.js` and limit it to your web address in the TomTom dashboard.
