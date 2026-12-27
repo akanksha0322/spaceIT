@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;600&display=swap">
 <link rel="stylesheet" href="style.css">
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/","3d-tiles-renderer":"https://cdn.jsdelivr.net/npm/3d-tiles-renderer@0.5.5/build/index.js","3d-tiles-renderer/plugins":"https://cdn.jsdelivr.net/npm/3d-tiles-renderer@0.5.5/build/index.plugins.js","satellite.js":"https://cdn.jsdelivr.net/npm/satellite.js@6.0.2/+esm","astronomy-engine":"https://cdn.jsdelivr.net/npm/astronomy-engine@2.1.19/esm/astronomy.js"}}</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/","3d-tiles-renderer":"https://cdn.jsdelivr.net/npm/3d-tiles-renderer@0.5.5/build/index.js","3d-tiles-renderer/plugins":"https://cdn.jsdelivr.net/npm/3d-tiles-renderer@0.5.5/build/index.plugins.js","satellite.js":"https://cdn.jsdelivr.net/npm/satellite.js@6.0.2/+esm","astronomy-engine":"https://cdn.jsdelivr.net/npm/astronomy-engine@2.1.19/esm/astronomy.js","pmtiles":"https://cdn.jsdelivr.net/npm/pmtiles@4.5.0/+esm","@mapbox/vector-tile":"https://cdn.jsdelivr.net/npm/@mapbox/vector-tile@3.0.0/+esm","pbf":"https://cdn.jsdelivr.net/npm/pbf@5.2.1/+esm"}}</script>
 </head>
 <body>
 <main id="stage" aria-label="3D map of space">
@@ -18,9 +18,12 @@
   <svg id="beams" aria-hidden="true"></svg><div id="labels" aria-hidden="true"></div>
 </main>
 <div id="map" hidden></div>
+<div id="map2" hidden></div><div id="swipe" hidden role="separator" aria-label="Drag to compare then and now"><i>Then</i><b></b><i>Now</i></div>
+<div id="legend" hidden><b>Live traffic</b><span><i style="background:#3fae49"></i>Flowing</span><span><i style="background:#f5b942"></i>Slow</span><span><i style="background:#d93a2b"></i>Jammed</span></div>
 <canvas id="dive" hidden aria-label="Falling through the planet. Drag to look around, scroll to move."></canvas>
 <div id="divehud" hidden></div>
 <div id="mapbar" class="mbar" hidden role="toolbar" aria-label="Map controls"></div>
+<div id="walk" hidden></div>
 <div id="gbox" hidden><canvas id="g3d"></canvas><div class="mbar"><button id="g-close" class="main">Back to spaceIT map</button><span id="gattr"></span><b class="glogo">Google</b></div></div>
 
 <header id="top">
@@ -67,6 +70,7 @@
 <div id="toast" role="status" hidden></div>
 <dialog id="credits"></dialog>
 <dialog id="gkey"></dialog>
+<dialog id="tkey"></dialog>
 <script type="module" src="js/main.js"></script>
 </body>
 </html>
