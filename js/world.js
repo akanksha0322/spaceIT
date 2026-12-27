@@ -2,6 +2,7 @@
 import * as A from 'astronomy-engine';
 import { json2satrec, propagate } from 'satellite.js';
 import { AU, LY, DAY, rad, add, sub, mul, cross, norm, eq2ecl, radec, kepler, onEllipse, orbitNormal, track, hash } from './math.js';
+import { about } from './purpose.js';
 import { PLANETS, MOONS, SMALL, CRAFT, SITES, STATIONS, NOTABLE, KINDS, HIDDEN, STAR_TEXT } from './catalogue.js';
 
 export const W = { t: Date.now(), jd: 0, stamp: 0, all: [], byId: {}, sats: [], tracks: {}, time: null, satsUpdated: 0 };
@@ -125,6 +126,7 @@ export function refreshSats(rows) { // newer elements, same objects
   }
   W.satsUpdated = midEpoch(); return n;
 }
+export const satRec = s => rec(s);
 const rec = s => s.rec ||= json2satrec({ OBJECT_NAME: s.name, OBJECT_ID: '', EPOCH: new Date(s.ep).toISOString().replace('Z', ''), MEAN_MOTION: s.mm, ECCENTRICITY: s.e, INCLINATION: s.i, RA_OF_ASC_NODE: s.om, ARG_OF_PERICENTER: s.w, MEAN_ANOMALY: s.ma,
   EPHEMERIS_TYPE: 0, CLASSIFICATION_TYPE: 'U', NORAD_CAT_ID: s.norad, ELEMENT_SET_NO: 999, REV_AT_EPOCH: 1, BSTAR: s.b, MEAN_MOTION_DOT: 0, MEAN_MOTION_DDOT: 0 });
 export const satsValid = () => Math.abs(W.t - W.satsUpdated) < 21 * DAY;
@@ -137,7 +139,7 @@ export function satState(s) {
 export const satPos = s => satState(s)?.[0] ?? null;
 export function satObj(s) {
   if (s.obj) return s.obj; const k = KINDS.find(k => k[0].test(s.name)), geo = s.mm > .9 && s.mm < 1.1;
-  const [, type, model, span, text, note] = k || (geo ? [0, 'Satellite', '@box', 25, 'Hangs over the equator, circling at the same speed Earth turns.'] : [0, 'Satellite', '@box', 8, '']);
+  const a = about(s), [, , model, span, , note] = k || [0, 0, '@box', geo ? 25 : 8], type = k ? k[1] : a.type, text = k?.[4] || a.text;
   return s.obj = reg({ name: s.name, kind: 'sat', type, model, span, r: span / 2000, text, note, id: 'sat-' + s.norad, sat: s, color: '#8fe3ff', parent: N.Earth, loc: () => satPos(s), src: model[0] === '@' ? ['ct'] : ['ct', 'models'] });
 }
 

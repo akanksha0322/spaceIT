@@ -61,18 +61,18 @@ export async function enter({ lat, lon, km, bearing = 0 }, target) {
     if (street.next) flyTo(street.next); else street.map.easeTo({ zoom: view.zoom + 1.1, bearing: 0, duration: 1600 }); street.next = null; return true;
   } catch (e) { street.busy = false; if (el) el.hidden = !street.on; const t = street.next; street.next = null; hooks.blocked?.(e, t); return false; }
 }
-export function flyTo({ lat, lon, zoom = 16.3, pitch = 55, name }) { street.place = name || ''; hooks.onplace?.(street.place); const m = street.map; m.stop(); street.flying = true; const mine = street.fid = (street.fid || 0) + 1, c = m.getCenter(), far = Math.hypot(c.lat - lat, (c.lng - lon) * Math.cos(lat * Math.PI / 180));
-  m.once('moveend', () => { if (street.fid === mine) street.flying = false; }); m.flyTo({ center: [lon, lat], zoom, pitch: zoom > 13 ? pitch : zoom > 10 ? 30 : 0, bearing: zoom > 13 ? -18 : 0, curve: 1.5, duration: far < .2 ? 2200 : far < 5 ? 3600 : 5600 }); }
+export function flyTo({ lat, lon, zoom = 16.3, pitch = 55, name }) { street.place = name || ''; hooks.onplace?.(street.place); const m = street.map; m.stop(); m.scrollZoom.disable(); street.flying = true; const mine = street.fid = (street.fid || 0) + 1, c = m.getCenter(), far = Math.hypot(c.lat - lat, (c.lng - lon) * Math.cos(lat * Math.PI / 180));
+  m.once('moveend', () => { if (street.fid === mine) { street.flying = false; m.scrollZoom.enable(); } }); m.flyTo({ center: [lon, lat], zoom, pitch: zoom > 13 ? pitch : zoom > 10 ? 30 : 0, bearing: zoom > 13 ? -18 : 0, curve: 1.5, duration: far < .2 ? 2200 : far < 5 ? 3600 : 5600 }); }
 export function leave(jump) {
   if (street.busy) { street.busy = false; if (el) el.hidden = true; } if (!street.on || leaving) return; leaving = true; const c = street.map.getCenter(), k = altOf(); street.map.stop();
-  street.on = street.flying = false; document.body.classList.remove('street'); bar.hidden = true; el.classList.remove('in'); hooks.onleave?.({ lat: c.lat, lon: c.lng, km: Math.max(k, 1500), jump }); setTimeout(() => { if (!street.on && !street.busy) el.hidden = true; leaving = false; }, 650);
+  street.on = street.flying = false; street.map.scrollZoom.enable(); document.body.classList.remove('street'); bar.hidden = true; el.classList.remove('in'); hooks.onleave?.({ lat: c.lat, lon: c.lng, km: Math.max(k, 1500), jump }); setTimeout(() => { if (!street.on && !street.busy) el.hidden = true; leaving = false; }, 650);
 }
 function readout(k) { if (alt) alt.textContent = k < 1 ? nf(Math.round(k * 100) * 10, 0) + ' m up' : nf(k, k < 20 ? 1 : 0) + ' km up'; }
 function buildBar() {
   bar.textContent = ''; const mk = (t, f, on) => { const b = document.createElement('button'); b.textContent = t; b.onclick = f; if (on != null) b.setAttribute('aria-pressed', on); bar.append(b); return b; };
   mk('Back to space', () => { street.map.easeTo({ pitch: 0, bearing: 0, zoom: zoomFor(1600, street.map.getCenter().lat), duration: 1800 }); setTimeout(() => leave(), 1850); }).className = 'main';
   const s = mk('Satellite', () => mode('sat'), street.mode === 'sat'), m = mk('Street map', () => mode('map'), street.mode === 'map'); mk('Tilt', () => { const p = street.map.getPitch(); street.map.easeTo({ pitch: p > 20 ? 0 : 62, duration: 900 }); });
-  mk('North up', () => street.map.easeTo({ bearing: 0, duration: 700 })); if (hooks.under) mk('Go underground', hooks.under); if (hooks.google) mk('Google 3D', hooks.google);
+  mk('North up', () => street.map.easeTo({ bearing: 0, duration: 700 })); if (hooks.under) mk('Go underground', hooks.under); if (hooks.sky) mk('What’s above', hooks.sky); if (hooks.google) mk('Google 3D', hooks.google);
   alt = document.createElement('span'); bar.append(alt);
   function mode(k) { if (street.mode === k) return; street.mode = k; s.setAttribute('aria-pressed', k === 'sat'); m.setAttribute('aria-pressed', k === 'map'); street.map.setStyle(k === 'sat' ? satStyle() : OFM + '/styles/liberty', { diff: false }); if (k === 'map') street.map.once('styledata', () => street.map.setProjection({ type: 'globe' })); }
 }

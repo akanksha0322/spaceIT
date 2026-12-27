@@ -136,7 +136,7 @@ function buildHud() {
   st.mark = el('i', 'mark'); bar.append(st.mark); g.append(bar); hud.append(g);
   const c = el('div', 'dcard'); st.k = el('p', 'k'); st.h = el('h1'); st.t = el('p'); st.y = el('p', 'you'); st.unc = el('p', 'src'); c.append(st.k, st.h, st.t, st.y, st.unc); hud.append(c); st.card = c;
   const r = el('div', 'reads'); st.R4 = {}; for (const [k, t] of [['d', 'Depth'], ['T', 'Temperature'], ['P', 'Pressure, × Earth’s air'], ['g', 'Your weight']]) { const b = el('div', 'rd'), v = el('b'), s = el('small'); b.append(el('span', '', t), v, s); r.append(b); st.R4[k] = [v, s]; } hud.append(r);
-  const x = el('div', 'dctl'); const mk = (t, f, cls) => { const b = el('button', cls, t); b.onclick = f; x.append(b); return b; };
+  const x = el('div', 'dctl'); const mk = (t, f, cls) => { const b = el('button', cls, t); b.onclick = f; x.append(b); return b; }; const sn = document.getElementById('z-snd'); if (sn) { const lab = () => sn.getAttribute('aria-pressed') === 'true' ? 'Mute' : 'Unmute', b = mk(lab(), () => { sn.click(); b.textContent = lab(); }); }
   st.pb = mk('Pause', () => { if (st.u >= st.n) { st.u = 0; st.play = true; } else st.play = !st.play; ui(); }); st.sb = mk('Speed 1×', () => { st.speed = { 1: 2, 2: 4, 4: .5, .5: 1 }[st.speed]; ui(); }); mk(st.back, stop, 'main'); hud.append(x); st.last = -2; ui();
 }
 function ui() { st.pb.textContent = st.u >= st.n ? 'Dive again' : st.play ? 'Pause' : 'Keep falling'; st.sb.textContent = 'Speed ' + st.speed + '×'; }

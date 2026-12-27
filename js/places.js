@@ -106,3 +106,8 @@ export function around(c, ang, max) { // biggest places within an angle of a poi
   if (!D) return []; const out = [], k = Math.cos(ang), v = D.v; for (let i = 0; i < D.n && out.length < max; i++) if (v[3 * i] * c[0] + v[3 * i + 1] * c[1] + v[3 * i + 2] * c[2] > k) out.push(i);
   return out.map(i => ({ i, name: say(D.rows[i].split('\t')), v: [v[3 * i], v[3 * i + 1], v[3 * i + 2]], pop: D.pop[i], get place() { return at(i); } }));
 }
+export function nearest(lat, lon) { // the closest town, or a bigger city if one is nearly as close
+  if (!D) return {}; const a = lat * Math.PI / 180, o = lon * Math.PI / 180, x = Math.cos(a) * Math.cos(o), y = Math.sin(a), z = Math.cos(a) * Math.sin(o), v = D.v; let i0 = 0, d0 = -2, i1 = 0, d1 = -2;
+  for (let i = 0; i < D.n; i++) { const d = v[3 * i] * x + v[3 * i + 1] * y + v[3 * i + 2] * z; if (d > d0) { d0 = d; i0 = i; } if (d > d1 && D.pop[i] > 3e5) { d1 = d; i1 = i; } }
+  const km = d => Math.acos(Math.min(1, d)) * 6371, k0 = km(d0), k1 = km(d1), big = k1 < Math.max(260, k0 * 2.2); return { place: at(big ? i1 : i0), km: big ? k1 : k0 };
+}
